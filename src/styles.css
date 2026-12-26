@@ -106,7 +106,7 @@ td.root { font-weight: 700; }
 summary { cursor: pointer; padding: 0.3rem 0; }
 .rules { list-style: none; margin: 0.5rem 0 0; padding: 0; display: grid; gap: 0.4rem; }
 .table-wrap { position: relative; overflow-x: auto; }
-table { width: 100%; border-collapse: collapse; }
+table { width: 100%; border-collapse: collapse; --indent: 1rem; }
 th, td { text-align: left; padding: 0.5rem; border-bottom: 1px solid var(--line); white-space: nowrap; }
 th { color: var(--muted); font-size: 0.85rem; }
 .num { text-align: right; font-variant-numeric: tabular-nums; }
@@ -122,5 +122,10 @@ th { color: var(--muted); font-size: 0.85rem; }
   nav a[aria-current] { box-shadow: inset 0 2px var(--accent); }
   main { padding-bottom: 6rem; }
   .item { align-items: flex-start; flex-direction: column; gap: 0.5rem; }
-  th, td { padding: 0.5rem 0.35rem; font-size: 0.9rem; }
+  th, td { padding: 0.5rem 0.2rem; font-size: 0.85rem; }
+  td:first-child { white-space: normal; overflow-wrap: anywhere; }
+  th { font-size: 0.75rem; }
+  .wide { display: none; }
+  table { --indent: 0.5rem; }
+  td button { padding: 0.3rem 0.4rem; }
 }

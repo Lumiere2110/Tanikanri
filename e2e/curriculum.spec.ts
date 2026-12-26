@@ -27,5 +27,7 @@ test("取り込んだ要件の小計・上限・履修条件を判定する", as
   await expect(card).toContainText("教養：3 / 3 単位");
   await expect(card).toContainText("指定の必修科目：1 / 2 科目");
   expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+  // 表の数字が横スクロールなしで見える
+  expect(await page.locator(".table-wrap").evaluate((e) => e.scrollWidth - e.clientWidth)).toBeLessThanOrEqual(0);
   await page.screenshot({ path: "screenshots/mobile-goals.png", fullPage: true });
 });
