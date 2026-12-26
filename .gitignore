@@ -10,3 +10,8 @@ dist/
 *.sqlite
 *.sqlite3
 *.sqlite3-*
+data/
+__pycache__/
+screenshots/
+e2e-results/
+e2e-results-db/

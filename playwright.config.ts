@@ -1,0 +1,13 @@
+import { defineConfig } from "@playwright/test";
+
+export default defineConfig({
+  testDir: "e2e",
+  workers: 1,
+  outputDir: "e2e-results",
+  use: { baseURL: "http://localhost:8799", locale: "ja-JP", screenshot: "only-on-failure" },
+  webServer: {
+    command: "python3 server/app.py --port 8799 --db e2e-results-db/test.db",
+    url: "http://localhost:8799",
+    reuseExistingServer: false,
+  },
+});
