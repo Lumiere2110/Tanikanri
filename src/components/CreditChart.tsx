@@ -29,7 +29,7 @@ export function CreditChart({ categories }: { categories: CategoryStats[] }) {
         datasets: [
           series("取得済み", categories.map((c) => c.earned), "--series-1"),
           series("履修中", categories.map((c) => c.enrolled), "--series-2"),
-          series("不足", categories.map((c) => Math.max(0, c.required - c.earned - c.enrolled)), "--track"),
+          series("履修中を含めても不足", categories.map((c) => Math.max(0, c.required - c.earned - c.enrolled)), "--track"),
         ],
       },
       options: {
@@ -53,7 +53,7 @@ export function CreditChart({ categories }: { categories: CategoryStats[] }) {
 
   return (
     <div className="chart" style={{ height: 100 + categories.length * 44 }}>
-      <canvas ref={canvas} role="img" aria-label="分類ごとの取得済み・履修中・不足の単位数。数値は下の表にあります。" />
+      <canvas ref={canvas} role="img" aria-label="分類ごとの取得済み・履修中・残りの単位数。数値は下の表にあります。" />
     </div>
   );
 }
