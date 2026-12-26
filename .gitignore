@@ -1,0 +1,12 @@
+node_modules/
+dist/
+*.log
+.env
+.env.*
+
+# 個人の成績データはコミットしない
+*.db
+*.db-*
+*.sqlite
+*.sqlite3
+*.sqlite3-*
