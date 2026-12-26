@@ -11,15 +11,26 @@ test("取り込んだ要件の小計・上限・履修条件を判定する", as
   await expect(tile("未取得の必要単位")).toHaveText("16単位");
 
   await page.goto("http://localhost:8800/#/records");
-  for (const name of ["他大学の講義", "英語A"]) {
-    await page.getByRole("button", { name: `${name}の履修状況を登録` }).click();
-    const select = (label: string) => page.getByRole("dialog").locator("label").filter({ hasText: new RegExp("^" + label) }).locator("select");
-    await select("状態").selectOption({ label: "取得済み" });
-    await select("成績評価").selectOption({ label: "秀" });
-    await page.getByLabel("取得年度").fill("2026");
-    await page.getByRole("button", { name: "保存" }).click();
-    await expect(page.getByRole("dialog")).toHaveCount(0);
+  const entry = page.getByRole("form", { name: "履修した科目の入力" });
+  const pick = (label: string, option: string) =>
+    entry.locator("label").filter({ hasText: new RegExp("^" + label) }).locator("select").selectOption({ label: option });
+  const submit = async (name: string) => {
+    await entry.getByRole("button", { name: "登録" }).click();
+    await expect(entry.getByRole("status")).toContainText(name);
+  };
+  for (const [typed, name] of [["他大学の講義", "他大学の講義"], ["英語ａ", "英語A"]]) {
+    await entry.getByLabel("科目名").fill(typed);
+    await pick("成績評価", "秀");
+    await submit(name);
   }
+  // 一覧にない科目
+  await entry.getByLabel("科目名").fill("自由研究");
+  await pick("科目分類", "専門");
+  await pick("状態", "履修中");
+  await entry.getByLabel("単位数").fill("2");
+  await submit("自由研究");
+  await expect(page.locator(".list > li")).toHaveCount(3);
+  await page.screenshot({ path: "screenshots/mobile-entry.png", fullPage: true });
 
   await page.goto("http://localhost:8800/#/requirements");
   const card = page.locator(".card").filter({ hasText: "卒業研究の履修条件" });

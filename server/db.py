@@ -284,6 +284,15 @@ def save_record(con, course_id, data):
     return course_id
 
 
+
+def add_course_with_record(con, data):
+    """一覧にない科目の追加と履修状況の登録を、まとめて行う（片方だけ残らない）"""
+    course, record = data.get("course"), data.get("record")
+    if not isinstance(course, dict) or not isinstance(record, dict):
+        raise Invalid("データの形式が正しくありません")
+    return save_record(con, save_course(con, None, course), record)
+
+
 def delete(con, table, row_id):
     try:
         cur = con.execute(f"DELETE FROM {table} WHERE id = ?", (row_id,))

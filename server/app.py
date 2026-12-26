@@ -223,6 +223,8 @@ class Handler(BaseHTTPRequestHandler):
             raise HttpError(404, "見つかりません")
         table, row_id = match[1], match[2] and int(match[2])
         if table == "records":
+            if method == "POST" and row_id is None:
+                return {"id": db.add_course_with_record(con, self.body())}
             if method == "PUT" and row_id is not None:
                 return {"id": db.save_record(con, row_id, self.body())}
         elif (method == "POST" and row_id is None) or (method == "PUT" and row_id is not None):

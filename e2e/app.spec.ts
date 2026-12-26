@@ -45,15 +45,24 @@ test("設定から卒業要件の判定まで一通り使える", async ({ page,
 
   // ③ 成績の登録
   await nav("単位登録");
-  await page.getByRole("button", { name: "線形代数の履修状況を登録" }).click();
-  await choose("状態", "取得済み");
+  const entry = page.getByRole("form", { name: "履修した科目の入力" });
+  const pick = (label: string, option: string) =>
+    entry.locator("label").filter({ hasText: new RegExp("^" + label) }).locator("select").selectOption({ label: option });
+  await entry.getByLabel("科目名").fill("線形代数");
+  await pick("成績評価", "可");
+  await entry.getByLabel("取得年度").fill("2026");
+  await entry.getByLabel("取得学期").fill("前期");
+  await entry.getByRole("button", { name: "登録" }).click();
+  await expect(entry.getByRole("status")).toContainText("線形代数");
+  await entry.getByLabel("科目名").fill("哲学");
+  await pick("状態", "履修中");
+  await entry.getByRole("button", { name: "登録" }).click();
+  await expect(page.locator(".list > li")).toHaveCount(2);
+
+  // 登録後の編集
+  await page.getByRole("button", { name: "線形代数の履修状況を編集" }).click();
   await choose("成績評価", "優");
-  await page.getByLabel("取得年度").fill("2026");
-  await page.getByLabel("取得学期").fill("前期");
   await page.screenshot({ path: "screenshots/record-dialog.png" });
-  await save();
-  await page.getByRole("button", { name: "哲学の履修状況を登録" }).click();
-  await choose("状態", "履修中");
   await save();
   await page.screenshot({ path: "screenshots/records.png", fullPage: true });
 

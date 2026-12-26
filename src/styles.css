@@ -87,6 +87,7 @@ button.quiet { border: none; color: var(--muted); }
 .checks { max-height: 200px; overflow: auto; }
 .actions, .buttons { display: flex; gap: 0.5rem; flex-wrap: wrap; }
 .spacer { flex: 1; }
+form > .primary { justify-self: start; }
 dialog {
   width: min(520px, calc(100vw - 1.5rem)); max-height: calc(100dvh - 2rem); overflow: auto;
   border: 1px solid var(--line); border-radius: 14px; padding: 1.25rem; background: var(--surface); color: var(--text);

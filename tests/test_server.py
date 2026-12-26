@@ -161,6 +161,15 @@ class ServerTest(unittest.TestCase):
         self.ok("PUT", url, {"status": "untaken"})
         self.assertEqual(self.ok("GET", "/api/state")["records"], [])
 
+    def test_new_course_and_record_are_saved_together(self):
+        self.setup_password()
+        self.assertEqual(self.call("POST", "/api/records", {"course": self.course(), "record": self.passed(grade_id=None)})[0], 400)
+        self.assertEqual(self.call("POST", "/api/records", {"course": 1})[0], 400)
+        self.assertEqual(self.ok("GET", "/api/state")["courses"], [])
+        cid = self.ok("POST", "/api/records", {"course": self.course(), "record": self.passed()})["id"]
+        state = self.ok("GET", "/api/state")
+        self.assertEqual((state["courses"][0]["id"], state["records"][0]["course_id"]), (cid, cid))
+
     def test_in_use_and_duplicate(self):
         self.setup_password()
         cid = self.ok("POST", "/api/courses", self.course())["id"]
