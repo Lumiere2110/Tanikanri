@@ -2,6 +2,7 @@
 
   python server/app.py                   このPCだけで使う
   python server/app.py --lan             同じWi-Fiのスマホからも使う
+  python server/app.py --import 科目データ.json  科目と要件を取り込む
   python server/app.py --reset-password  パスワードを設定し直す（成績データは残る）
 """
 import argparse
@@ -19,6 +20,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import unquote, urlsplit
 
+import curriculum
 import db
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -296,7 +298,14 @@ def main():
     parser.add_argument("--db", default=str(ROOT / "data" / "tanikanri.db"))
     parser.add_argument("--dist", default=str(ROOT / "dist"))
     parser.add_argument("--reset-password", action="store_true")
+    parser.add_argument("--import", dest="curriculum", metavar="ファイル", help="科目と卒業要件を取り込んで終了する")
     args = parser.parse_args()
+    if args.curriculum:
+        try:
+            print(curriculum.load_file(args.db, args.curriculum))
+        except (OSError, ValueError, db.Invalid, db.Conflict) as e:
+            raise SystemExit(f"取り込めませんでした（データは変わっていません）: {e}")
+        return
     if args.reset_password:
         db.init(args.db)
         reset_password(args.db)

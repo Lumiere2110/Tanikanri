@@ -25,7 +25,8 @@ export function CreditChart({ categories }: { categories: CategoryStats[] }) {
     const chart = new Chart(canvas.current!, {
       type: "bar",
       data: {
-        labels: categories.map((c) => c.category.name),
+        // 長い分類名は折り返す
+        labels: categories.map((c) => c.category.name.match(/.{1,8}/gu) ?? ""),
         datasets: [
           series("取得済み", categories.map((c) => c.earned), "--series-1"),
           series("履修中", categories.map((c) => c.enrolled), "--series-2"),

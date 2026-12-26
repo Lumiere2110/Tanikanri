@@ -16,13 +16,16 @@ export function RequirementTable({ rows, action }: { rows: CategoryStats[]; acti
         <tbody>
           {rows.map((r) => (
             <tr key={r.category.id}>
-              <td>{r.category.name}</td>
-              <td className="num">{r.required}</td>
+              <td style={{ paddingLeft: `${0.5 + r.depth}rem` }} className={r.depth ? undefined : "root"}>
+                {r.category.name}
+                {r.category.max_credits !== null && <span className="muted">（{r.category.max_credits}単位まで算入）</span>}
+              </td>
+              <td className="num">{r.required || "—"}</td>
               <td className="num">{r.earned}</td>
               <td className="num">{r.enrolled}</td>
               <td className="num">{r.remaining}</td>
               <td>
-                {r.required === 0 ? <span className="muted">未設定</span>
+                {r.required === 0 && r.remaining === 0 ? <span className="muted">—</span>
                   : r.remaining === 0 ? <span className="badge good">✓ 達成</span>
                     : <span className="badge warn">！ 未達成</span>}
               </td>

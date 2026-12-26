@@ -2,11 +2,12 @@ import { useMemo } from "react";
 import type { PageProps } from "../App";
 import { CreditChart } from "../components/CreditChart";
 import { RequirementTable } from "../components/RequirementTable";
-import { computeStats, percent } from "../lib/stats";
+import { computeStats, evaluateGoal, percent } from "../lib/stats";
 
 export function HomePage({ data }: PageProps) {
   const stats = useMemo(() => computeStats(data), [data]);
-  const unmet = stats.categories.filter((c) => c.remaining > 0);
+  const unmet = stats.categories.filter((c) => c.ownRemaining > 0);
+  const missing = [...stats.missingRequired].sort((a, b) => (a.target_year ?? 99) - (b.target_year ?? 99));
   const rate = stats.rate === null ? null : percent(stats.rate);
   const tiles: [string, string | number, string][] = [
     ["卒業必要単位数", stats.required, "単位"],
@@ -50,18 +51,37 @@ export function HomePage({ data }: PageProps) {
             <ul>{unmet.map((c) => <li key={c.category.id}>{c.category.name}：あと <b>{c.remaining}</b> 単位</li>)}</ul>
           )}
           {stats.missingRequired.length > 0 && (
-            <>
-              <h3>未取得の必修科目</h3>
-              <ul>{stats.missingRequired.map((c) => <li key={c.id}>{c.name}（{c.credits}単位）</li>)}</ul>
-            </>
+            <details open={missing.length <= 5}>
+              <summary>未取得の必修科目（{missing.length}科目）</summary>
+              <ul>{missing.map((c) => <li key={c.id}>{c.name}（{c.credits}単位{c.target_year && `・${c.target_year}年`}）</li>)}</ul>
+            </details>
           )}
+        </section>
+      )}
+
+      {data.goals.length > 0 && (
+        <section className="card">
+          <h2>そのほかの条件</h2>
+          <ul className="rules">
+            {data.goals.map((g) => {
+              const { met, rules } = evaluateGoal(g, data, stats);
+              return (
+                <li key={g.id}>
+                  <a href="#/requirements">{g.name}</a>{" "}
+                  <span className={`badge ${met ? "good" : "warn"}`}>
+                    {met ? "✓ 達成" : `！ ${rules.filter((r) => r.met).length} / ${rules.length} 項目`}
+                  </span>
+                </li>
+              );
+            })}
+          </ul>
         </section>
       )}
 
       {stats.categories.length > 0 && (
         <section className="card">
           <h2>分類ごとの状況</h2>
-          <CreditChart categories={stats.categories} />
+          <CreditChart categories={stats.chart} />
           <RequirementTable rows={stats.categories} />
         </section>
       )}

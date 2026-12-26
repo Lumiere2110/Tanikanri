@@ -102,6 +102,9 @@ dialog::backdrop { background: rgb(0 0 0 / 50%); }
 .badge { display: inline-block; border-radius: 6px; padding: 0 0.5rem; font-size: 0.85rem; background: var(--page); border: 1px solid var(--line); white-space: nowrap; }
 .badge.good, .badge.passed { background: var(--good-bg); }
 .badge.warn, .badge.failed { background: var(--warn-bg); }
+td.root { font-weight: 700; }
+summary { cursor: pointer; padding: 0.3rem 0; }
+.rules { list-style: none; margin: 0.5rem 0 0; padding: 0; display: grid; gap: 0.4rem; }
 .table-wrap { position: relative; overflow-x: auto; }
 table { width: 100%; border-collapse: collapse; }
 th, td { text-align: left; padding: 0.5rem; border-bottom: 1px solid var(--line); white-space: nowrap; }

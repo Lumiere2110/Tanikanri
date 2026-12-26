@@ -8,6 +8,7 @@ export function RecordsPage(props: PageProps) {
   const { data } = props;
   const [filter, setFilter] = useState("");
   const [query, setQuery] = useState("");
+  const [year, setYear] = useState("");
   const [recording, setRecording] = useState<Course>();
   const [course, setCourse] = useState<Course | null | undefined>();
   const [grade, setGrade] = useState<Grade | null | undefined>();
@@ -15,8 +16,10 @@ export function RecordsPage(props: PageProps) {
   const grades = new Map(data.grades.map((g) => [g.id, g]));
   const statusOf = (c: Course): Status => records.get(c.id)?.status ?? "untaken";
   const word = query.trim().normalize("NFKC").toLowerCase();
+  const years = [...new Set(data.courses.flatMap((c) => c.target_year ?? []))].sort();
   const courses = data.courses.filter((c) =>
-    (!filter || statusOf(c) === filter) && c.name.normalize("NFKC").toLowerCase().includes(word));
+    (!year || c.target_year === Number(year)) && (!filter || statusOf(c) === filter) && c.name.normalize("NFKC").toLowerCase().includes(word))
+    .sort((a, b) => (a.target_year ?? 99) - (b.target_year ?? 99) || a.id - b.id);
 
   return (
     <>
@@ -26,6 +29,10 @@ export function RecordsPage(props: PageProps) {
       </div>
       <div className="filters">
         <input type="search" placeholder="科目名で検索" aria-label="検索" value={query} onChange={(e) => setQuery(e.target.value)} />
+        <select aria-label="学年で絞り込み" value={year} onChange={(e) => setYear(e.target.value)}>
+          <option value="">すべての学年</option>
+          {years.map((y) => <option key={y} value={y}>{y}年</option>)}
+        </select>
         <select aria-label="状態で絞り込み" value={filter} onChange={(e) => setFilter(e.target.value)}>
           <option value="">すべての状態</option>
           {Object.entries(STATUS_LABELS).map(([k, label]) => <option key={k} value={k}>{label}</option>)}
@@ -83,7 +90,7 @@ function RecordDialog({ data, mutate, course, onClose }: PageProps & { course: C
   const [status, setStatus] = useState<Status>(record?.status ?? "untaken");
   const [gradeId, setGradeId] = useState(String(record?.grade_id ?? ""));
   const [year, setYear] = useState(String(record?.year ?? ""));
-  const [term, setTerm] = useState(record?.term ?? course.term);
+  const [term, setTerm] = useState(record?.term ?? (course.term.includes("・") ? "" : course.term));
   const [earned, setEarned] = useState(String(record?.status === "passed" ? record.earned_credits : course.credits));
   const passed = status === "passed";
   const graded = passed || status === "failed";

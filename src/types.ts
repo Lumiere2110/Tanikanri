@@ -5,6 +5,9 @@ export interface Category {
   id: number;
   name: string;
   required_credits: number;
+  parent_id: number | null;
+  /** 卒業単位に数える上限。null は上限なし */
+  max_credits: number | null;
 }
 
 export interface Grade {
@@ -38,7 +41,26 @@ export interface CourseRecord {
   earned_credits: number;
 }
 
+export interface GoalRule {
+  id: number;
+  label: string;
+  source: "total" | "category" | "courses";
+  category_id: number | null;
+  /** null は「対象の科目をすべて取得」 */
+  min_credits: number | null;
+  course_ids: number[];
+}
+
+/** 卒業以外の条件（卒業研究の履修条件など） */
+export interface Goal {
+  id: number;
+  name: string;
+  note: string;
+  rules: GoalRule[];
+}
+
 export interface AppData {
+  goals: Goal[];
   categories: Category[];
   grades: Grade[];
   courses: Course[];

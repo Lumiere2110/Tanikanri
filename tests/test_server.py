@@ -1,5 +1,7 @@
+import copy
 import http.client
 import json
+import sqlite3
 import sys
 import tempfile
 import threading
@@ -9,6 +11,10 @@ from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "server"))
 import app  # noqa: E402
+import curriculum  # noqa: E402
+import db  # noqa: E402
+
+SAMPLE = Path(__file__).resolve().parent.parent / "samples" / "curriculum.example.json"
 
 PASSWORD = "test-password"
 
@@ -165,6 +171,64 @@ class ServerTest(unittest.TestCase):
         self.assertEqual(self.call("POST", "/api/categories", {"name": "教養科目", "required_credits": 1})[0], 409)
         self.ok("DELETE", "/api/categories/2")
         self.assertEqual(self.call("DELETE", "/api/categories/2")[0], 404)
+
+    def test_category_tree(self):
+        self.setup_password()
+        body = {"name": "語学", "required_credits": 2, "parent_id": 1, "max_credits": 4}
+        child = self.ok("POST", "/api/categories", body)["id"]
+        loop = {"name": "教養科目", "required_credits": 0, "parent_id": child}
+        self.assertEqual(self.call("PUT", "/api/categories/1", loop)[0], 400)
+        self.assertEqual(self.call("PUT", "/api/categories/1", {**loop, "parent_id": 1})[0], 400)
+        self.assertEqual(self.call("DELETE", "/api/categories/1")[0], 409)
+
+    def test_import_twice_keeps_records(self):
+        self.setup_password()
+        self.assertIn("科目6件", curriculum.load_file(self.db_path, SAMPLE))
+        state = self.ok("GET", "/api/state")
+        self.assertNotIn("その他", [c["name"] for c in state["categories"]])
+        course = state["courses"][0]
+        self.assertEqual((course["target_year"], course["term"]), (1, "前期・後期"))
+        self.assertIn("2年後期", course["notes"])
+        self.assertEqual(len(state["goals"][0]["rules"][2]["course_ids"]), 2)
+        self.ok("PUT", f"/api/records/{course['id']}", self.passed())
+        before = self.ok("GET", "/api/state")
+        curriculum.load_file(self.db_path, SAMPLE)
+        after = self.ok("GET", "/api/state")
+        for key in ("categories", "courses", "records"):
+            self.assertEqual(after[key], before[key])
+        self.assertTrue(list(self.db_path.parent.glob("backup-*.db")))
+
+    def test_bad_import_changes_nothing(self):
+        self.setup_password()
+        before = self.ok("GET", "/api/state")
+        good = json.loads(SAMPLE.read_text(encoding="utf-8"))
+        def broken(change):
+            data = copy.deepcopy(good)
+            change(data)
+            return data
+        cases = [broken(lambda d: d["courses"][5].update(category="なし")),
+                 broken(lambda d: d["courses"][5].update(offered=["前期"])),
+                 broken(lambda d: d["courses"][5].pop("credits")),
+                 broken(lambda d: d["goals"][0]["rules"][2].update(courses=["なし"])),
+                 broken(lambda d: d["goals"][0]["rules"][0].pop("min_credits")), []]
+        for data in cases:
+            file = Path(self.tmp.name) / "bad.json"
+            file.write_text(json.dumps(data), encoding="utf-8")
+            with self.assertRaises(db.Invalid):
+                curriculum.load_file(self.db_path, file)
+        self.assertEqual(self.ok("GET", "/api/state"), before)
+
+    def test_upgrade_from_first_version(self):
+        path = Path(self.tmp.name) / "old.db"
+        con = sqlite3.connect(path)
+        con.executescript(db.SCHEMA_V1 + "INSERT INTO courses (name, credits, category_id, kind) VALUES ('旧', 2, 1, 'elective');")
+        con.close()
+        db.init(path)
+        con = db.connect(path)
+        state = db.state(con)
+        con.close()
+        self.assertEqual(state["courses"][0]["name"], "旧")
+        self.assertIsNone(state["categories"][0]["parent_id"])
 
 
 if __name__ == "__main__":

@@ -1,5 +1,6 @@
 import { useState } from "react";
 import type { PageProps } from "../App";
+import { flattenCategories } from "../lib/stats";
 import { KIND_LABELS, TERMS, type Course, type Kind } from "../types";
 import { FormDialog, toNumber } from "./FormDialog";
 
@@ -42,7 +43,7 @@ export function CourseDialog({ data, mutate, course, onClose }: PageProps & { co
         <label>
           科目分類
           <select required value={form.category_id} onChange={set("category_id")}>
-            {data.categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+            {flattenCategories(data.categories).map(({ category: c, depth }) => <option key={c.id} value={c.id}>{"　".repeat(depth) + c.name}</option>)}
           </select>
         </label>
         <label>

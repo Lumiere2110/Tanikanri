@@ -1,0 +1,28 @@
+{
+  "categories": [
+    { "name": "教養", "required_credits": 6 },
+    { "name": "人文", "parent": "教養", "required_credits": 2 },
+    { "name": "他大学科目", "parent": "人文", "required_credits": 0, "max_credits": 2 },
+    { "name": "語学", "parent": "教養", "required_credits": 2 },
+    { "name": "専門", "required_credits": 10 }
+  ],
+  "courses": [
+    { "name": "文学入門", "category": "人文", "credits": 2, "kind": "elective", "offered": ["1前", "2後"] },
+    { "name": "他大学の講義", "category": "他大学科目", "credits": 4, "kind": "elective", "offered": ["1前"] },
+    { "name": "英語A", "category": "語学", "credits": 1, "kind": "required", "offered": ["1前"] },
+    { "name": "英語B", "category": "語学", "credits": 1, "kind": "elective", "offered": ["1後"], "prerequisites": ["英語A"] },
+    { "name": "基礎実験", "category": "専門", "credits": 2, "kind": "required", "offered": ["2前"] },
+    { "name": "卒業研究", "category": "専門", "credits": 8, "kind": "required", "offered": ["4通"] }
+  ],
+  "goals": [
+    {
+      "name": "卒業研究の履修条件",
+      "note": "4年の始めに満たしていること",
+      "rules": [
+        { "label": "合計", "min_credits": 4 },
+        { "label": "教養", "category": "教養", "min_credits": 3 },
+        { "label": "指定の必修科目", "courses": ["英語A", "基礎実験"] }
+      ]
+    }
+  ]
+}

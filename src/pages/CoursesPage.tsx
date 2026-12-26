@@ -1,6 +1,7 @@
 import { useState } from "react";
 import type { PageProps } from "../App";
 import { CourseDialog } from "../components/CourseDialog";
+import { flattenCategories } from "../lib/stats";
 import { KIND_LABELS, type Course } from "../types";
 
 type Sort = "name" | "code" | "credits" | "target_year" | "category";
@@ -18,19 +19,21 @@ export function CoursesPage(props: PageProps) {
 
   const names = new Map(data.categories.map((c) => [c.id, c.name]));
   const courseNames = new Map(data.courses.map((c) => [c.id, c.name]));
-  const terms = [...new Set(data.courses.map((c) => c.term).filter(Boolean))].sort();
+  const terms = [...new Set(data.courses.flatMap((c) => c.term.split("・")).filter(Boolean))].sort();
   const years = [...new Set(data.courses.flatMap((c) => c.target_year ?? []))].sort();
   const words = query.normalize("NFKC").toLowerCase().split(/\s+/).filter(Boolean);
+  // 上位の分類で絞り込んだときは、下位の分類も含める
+  const inCategory = new Set([Number(category), ...flattenCategories(data.categories, Number(category)).map((c) => c.category.id)]);
   const key = (c: Course) => (sort === "category" ? names.get(c.category_id) ?? "" : c[sort] ?? Infinity);
 
   const courses = data.courses
     .filter((c) => {
       const target = `${c.name} ${c.code} ${c.notes}`.normalize("NFKC").toLowerCase();
       return words.every((w) => target.includes(w))
-        && (!category || c.category_id === Number(category))
+        && (!category || inCategory.has(c.category_id))
         && (!kind || c.kind === kind)
         && (!year || c.target_year === Number(year))
-        && (!term || c.term === term);
+        && (!term || c.term.split("・").includes(term));
     })
     .sort((a, b) => {
       const [x, y] = [key(a), key(b)];
@@ -50,7 +53,7 @@ export function CoursesPage(props: PageProps) {
         <input type="search" placeholder="科目名・コード・備考で検索" aria-label="検索" value={query} onChange={(e) => setQuery(e.target.value)} />
         <select aria-label="分類で絞り込み" value={category} onChange={(e) => setCategory(e.target.value)}>
           <option value="">すべての分類</option>
-          {data.categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+          {flattenCategories(data.categories).map(({ category: c, depth }) => <option key={c.id} value={c.id}>{"　".repeat(depth) + c.name}</option>)}
         </select>
         <select aria-label="区分で絞り込み" value={kind} onChange={(e) => setKind(e.target.value)}>
           <option value="">すべての区分</option>

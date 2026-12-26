@@ -51,8 +51,31 @@ INSERT INTO grades (name, point, passing) VALUES
 PRAGMA user_version = 1;
 """
 
+# 分類の親子関係・算入上限と、卒業以外の履修条件
+SCHEMA_V2 = """
+ALTER TABLE categories ADD COLUMN parent_id INTEGER REFERENCES categories(id);
+ALTER TABLE categories ADD COLUMN max_credits REAL CHECK (max_credits >= 0);
+CREATE TABLE goals (id INTEGER PRIMARY KEY, name TEXT NOT NULL UNIQUE, note TEXT NOT NULL DEFAULT '');
+CREATE TABLE goal_rules (
+  id INTEGER PRIMARY KEY,
+  goal_id INTEGER NOT NULL REFERENCES goals(id) ON DELETE CASCADE,
+  label TEXT NOT NULL,
+  source TEXT NOT NULL CHECK (source IN ('total', 'category', 'courses')),
+  category_id INTEGER REFERENCES categories(id) ON DELETE RESTRICT,
+  min_credits REAL CHECK (min_credits >= 0),  -- NULL は「すべての科目を取得」
+  CHECK ((source = 'category') = (category_id IS NOT NULL)),
+  CHECK (source = 'courses' OR min_credits IS NOT NULL)
+);
+CREATE TABLE goal_rule_courses (
+  rule_id INTEGER NOT NULL REFERENCES goal_rules(id) ON DELETE CASCADE,
+  course_id INTEGER NOT NULL REFERENCES courses(id) ON DELETE CASCADE,
+  PRIMARY KEY (rule_id, course_id)
+);
+PRAGMA user_version = 2;
+"""
+
 # 将来の変更はここに追加する（番号 = 適用後の user_version）
-MIGRATIONS = {1: SCHEMA_V1}
+MIGRATIONS = {1: SCHEMA_V1, 2: SCHEMA_V2}
 
 
 class Invalid(Exception):
@@ -163,16 +186,34 @@ def state(con):
         grades = rows("SELECT * FROM grades ORDER BY id")
         for g in grades:
             g["passing"] = bool(g["passing"])
-        return {"categories": rows("SELECT * FROM categories ORDER BY id"), "grades": grades,
+        goals = rows("SELECT * FROM goals ORDER BY id")
+        rules = rows("SELECT * FROM goal_rules ORDER BY id")
+        for rule in rules:
+            rule["course_ids"] = [r[0] for r in con.execute(
+                "SELECT course_id FROM goal_rule_courses WHERE rule_id = ? ORDER BY course_id", (rule["id"],))]
+        for goal in goals:
+            goal["rules"] = [r for r in rules if r["goal_id"] == goal["id"]]
+        return {"goals": goals, "categories": rows("SELECT * FROM categories ORDER BY id"), "grades": grades,
                 "courses": courses, "records": rows("SELECT * FROM records ORDER BY course_id")}
     finally:
         con.rollback()
 
 
 def save_category(con, row_id, data):
+    parent = data.get("parent_id")
+    if parent is not None:
+        if not exists(con, "categories", parent):
+            raise Invalid("上位の分類が正しくありません")
+        ancestor = parent
+        while ancestor is not None:
+            if ancestor == row_id:
+                raise Invalid("自分自身や下位の分類を、上位の分類にはできません")
+            ancestor = con.execute("SELECT parent_id FROM categories WHERE id = ?", (ancestor,)).fetchone()[0]
     return _write(con, "categories", row_id, {
         "name": text(data, "name", "分類名", 50, required=True),
-        "required_credits": number(data, "required_credits", "必要単位数", 999)})
+        "required_credits": number(data, "required_credits", "必要単位数", 999),
+        "parent_id": parent,
+        "max_credits": number(data, "max_credits", "算入する上限", 999, optional=True)})
 
 
 def save_grade(con, row_id, data):
