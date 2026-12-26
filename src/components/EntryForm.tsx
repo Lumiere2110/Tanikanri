@@ -17,7 +17,7 @@ function currentTerm(): Pick<RecordForm, "year" | "term"> {
 /** 科目名を打ち込んで登録するフォーム。一覧にない科目は、その場で追加する。 */
 export function EntryForm({ data, mutate }: PageProps) {
   const [name, setName] = useState("");
-  const [form, setForm] = useState<RecordForm>({ status: "passed", gradeId: "", earned: "", ...currentTerm() });
+  const [form, setForm] = useState<RecordForm>({ status: "passed", gradeId: "", score: "", earned: "", ...currentTerm() });
   const [added, setAdded] = useState({ category: "", kind: "elective" as Kind, credits: "" });
   const [error, setError] = useState("");
   const [done, setDone] = useState("");
@@ -65,7 +65,8 @@ export function EntryForm({ data, mutate }: PageProps) {
       }
       setDone(`「${course?.name ?? name.trim()}」を${STATUS_LABELS[form.status]}で登録しました`);
       setName("");
-      setForm({ ...form, gradeId: "", earned: "" });
+      // 不合格の次も、取得済みの入力から始める
+      setForm({ ...form, status: form.status === "failed" ? "passed" : form.status, gradeId: "", score: "", earned: "" });
       setAdded({ ...added, credits: "" });
       nameInput.current?.focus();
     } catch (err) {

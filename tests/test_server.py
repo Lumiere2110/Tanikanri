@@ -154,7 +154,11 @@ class ServerTest(unittest.TestCase):
         url = f"/api/records/{cid}"
         for change in ({"grade_id": None}, {"grade_id": 5}, {"year": None}, {"term": ""}, {"earned_credits": None}):
             self.assertEqual(self.call("PUT", url, self.passed(**change))[0], 400, change)
-        self.ok("PUT", url, {"status": "enrolled", "grade_id": 1, "earned_credits": 2})
+        self.assertEqual(self.call("PUT", url, self.passed(score=101))[0], 400)
+        self.ok("PUT", url, self.passed(score=95))
+        self.assertEqual(self.ok("GET", "/api/state")["records"][0]["score"], 95)
+        self.ok("PUT", url, {"status": "enrolled", "grade_id": 1, "earned_credits": 2, "score": 95})
+        self.assertIsNone(self.ok("GET", "/api/state")["records"][0]["score"])
         record = self.ok("GET", "/api/state")["records"][0]
         self.assertEqual((record["grade_id"], record["earned_credits"]), (None, 0))
         self.ok("PUT", url, {"status": "failed", "grade_id": 5})
@@ -238,6 +242,8 @@ class ServerTest(unittest.TestCase):
         con.close()
         self.assertEqual(state["courses"][0]["name"], "旧")
         self.assertIsNone(state["categories"][0]["parent_id"])
+        self.assertEqual([(g["name"], g["min_score"], g["passing"]) for g in state["grades"]], [
+            ("S", 91, True), ("A", 81, True), ("B", 71, True), ("C", 60, True), ("D", 0, False), ("認定", None, True)])
 
 
 if __name__ == "__main__":

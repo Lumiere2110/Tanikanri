@@ -49,7 +49,8 @@ test("設定から卒業要件の判定まで一通り使える", async ({ page,
   const pick = (label: string, option: string) =>
     entry.locator("label").filter({ hasText: new RegExp("^" + label) }).locator("select").selectOption({ label: option });
   await entry.getByLabel("科目名").fill("線形代数");
-  await pick("成績評価", "可");
+  await entry.getByLabel("点数").fill("65");
+  await expect(entry.locator("select").nth(1).locator("option:checked")).toHaveText("C・60〜70点");
   await entry.getByLabel("取得年度").fill("2026");
   await entry.getByLabel("取得学期").fill("前期");
   await entry.getByRole("button", { name: "登録" }).click();
@@ -61,7 +62,7 @@ test("設定から卒業要件の判定まで一通り使える", async ({ page,
 
   // 登録後の編集
   await page.getByRole("button", { name: "線形代数の履修状況を編集" }).click();
-  await choose("成績評価", "優");
+  await choose("成績評価", "A・81〜90点");
   await page.screenshot({ path: "screenshots/record-dialog.png" });
   await save();
   await page.screenshot({ path: "screenshots/records.png", fullPage: true });

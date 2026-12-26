@@ -20,16 +20,23 @@ test("取り込んだ要件の小計・上限・履修条件を判定する", as
   };
   for (const [typed, name] of [["他大学の講義", "他大学の講義"], ["英語ａ", "英語A"]]) {
     await entry.getByLabel("科目名").fill(typed);
-    await pick("成績評価", "秀");
+    await pick("成績評価", "S・91〜100点");
     await submit(name);
   }
+  // 59点以下は D で不合格になり、単位は増えない
+  await entry.getByLabel("科目名").fill("基礎実験");
+  await entry.getByLabel("点数").fill("59");
+  await submit("基礎実験");
+  const failed = page.locator(".list > li").filter({ hasText: "基礎実験" });
+  await expect(failed).toContainText("不合格");
+  await expect(failed).toContainText("評価：D（59点）");
   // 一覧にない科目
   await entry.getByLabel("科目名").fill("自由研究");
   await pick("科目分類", "専門");
   await pick("状態", "履修中");
   await entry.getByLabel("単位数").fill("2");
   await submit("自由研究");
-  await expect(page.locator(".list > li")).toHaveCount(3);
+  await expect(page.locator(".list > li")).toHaveCount(4);
   await page.screenshot({ path: "screenshots/mobile-entry.png", fullPage: true });
 
   await page.goto("http://localhost:8800/#/requirements");

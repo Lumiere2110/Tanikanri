@@ -3,7 +3,7 @@ import type { PageProps } from "../App";
 import { EntryForm } from "../components/EntryForm";
 import { FormDialog, toNumber } from "../components/FormDialog";
 import { fromRecord, RecordFields, toRecord, type RecordForm } from "../components/RecordFields";
-import { normalizeName } from "../lib/entry";
+import { normalizeName, scoreRange } from "../lib/entry";
 import { STATUS_LABELS, type Course, type Grade } from "../types";
 
 export function RecordsPage(props: PageProps) {
@@ -48,7 +48,7 @@ export function RecordsPage(props: PageProps) {
               <strong>{c.name}</strong> <span className={`badge ${r.status}`}>{STATUS_LABELS[r.status]}</span>
               <p className="muted">
                 {[r.status === "passed" ? `${r.earned_credits}単位取得` : `${c.credits}単位`,
-                  r.grade_id != null && `評価：${grades.get(r.grade_id)?.name}`, whenOf(r)]
+                  r.grade_id != null && `評価：${grades.get(r.grade_id)?.name}${r.score === null ? "" : `（${r.score}点）`}`, whenOf(r)]
                   .filter(Boolean).join(" ・ ")}
               </p>
             </div>
@@ -62,12 +62,12 @@ export function RecordsPage(props: PageProps) {
           <h2>成績評価の設定</h2>
           <button onClick={() => setGrade(null)}>評価を追加</button>
         </div>
-        <p className="muted">大学の制度に合わせて変更してください。点数が空の評価はGPAに含めません。</p>
+        <p className="muted">大学の制度に合わせて変更してください。GPAの値が空の評価はGPAに含めません。</p>
         <ul className="grades">
           {data.grades.map((g) => (
             <li key={g.id}>
               <button onClick={() => setGrade(g)} aria-label={`評価「${g.name}」を編集`}>
-                <b>{g.name}</b> {g.point ?? "対象外"}（{g.passing ? "合格" : "不合格"}）
+                <b>{g.name}</b> {[scoreRange(data.grades, g), g.passing ? "合格" : "不合格", `GPA ${g.point ?? "対象外"}`].filter(Boolean).join("・")}
               </button>
             </li>
           ))}
@@ -83,7 +83,7 @@ export function RecordsPage(props: PageProps) {
 function RecordDialog({ data, mutate, course, onClose }: PageProps & { course: Course; onClose: () => void }) {
   const record = data.records.find((r) => r.course_id === course.id);
   const [form, setForm] = useState<RecordForm>(() => record ? fromRecord(record, course)
-    : { status: "enrolled", gradeId: "", year: "", term: "", earned: String(course.credits) });
+    : { status: "enrolled", gradeId: "", score: "", year: "", term: "", earned: String(course.credits) });
 
   return (
     <FormDialog
@@ -101,17 +101,22 @@ function RecordDialog({ data, mutate, course, onClose }: PageProps & { course: C
 function GradeDialog({ mutate, grade, onClose }: PageProps & { grade: Grade | null; onClose: () => void }) {
   const [name, setName] = useState(grade?.name ?? "");
   const [point, setPoint] = useState(String(grade?.point ?? ""));
+  const [minScore, setMinScore] = useState(String(grade?.min_score ?? ""));
   const [passing, setPassing] = useState(grade?.passing ?? true);
   return (
     <FormDialog
       title={grade ? "評価を編集" : "評価を追加"}
       onClose={onClose}
       onSave={() => mutate(grade ? "PUT" : "POST", grade ? `grades/${grade.id}` : "grades",
-        { name, point: toNumber(point), passing })}
+        { name, point: toNumber(point), passing, min_score: toNumber(minScore) })}
       onDelete={grade ? () => mutate("DELETE", `grades/${grade.id}`) : undefined}
       deleteMessage={`評価「${grade?.name}」を削除しますか？`}
     >
       <label>評価名<input required maxLength={20} value={name} onChange={(e) => setName(e.target.value)} /></label>
+      <label>
+        何点以上でこの評価になるか（任意）
+        <input type="number" min="0" max="100" step="1" value={minScore} onChange={(e) => setMinScore(e.target.value)} />
+      </label>
       <label>
         GPAの点数（空ならGPA対象外）
         <input type="number" min="0" max="100" step="any" value={point} onChange={(e) => setPoint(e.target.value)} />

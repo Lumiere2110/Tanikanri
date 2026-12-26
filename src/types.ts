@@ -16,6 +16,8 @@ export interface Grade {
   /** null は GPA の計算に含めない */
   point: number | null;
   passing: boolean;
+  /** この点数以上で付く評価。null は点数から決めない */
+  min_score: number | null;
 }
 
 export interface Course {
@@ -39,6 +41,8 @@ export interface CourseRecord {
   year: number | null;
   term: string;
   earned_credits: number;
+  /** 100点満点の点数（任意） */
+  score: number | null;
 }
 
 export interface GoalRule {

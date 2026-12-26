@@ -7,7 +7,7 @@ const course = (id: number, changes: Partial<Course> = {}): Course => ({
   target_year: null, term: "", notes: "", prerequisite_ids: [], ...changes,
 });
 const record = (course_id: number, changes: Partial<CourseRecord> = {}): CourseRecord => ({
-  course_id, status: "passed", grade_id: 1, year: 2026, term: "前期", earned_credits: 2, ...changes,
+  course_id, status: "passed", grade_id: 1, year: 2026, term: "前期", earned_credits: 2, score: null, ...changes,
 });
 const category = (id: number, name: string, required_credits: number, changes: Partial<Category> = {}): Category =>
   ({ id, name, required_credits, parent_id: null, max_credits: null, ...changes });
@@ -15,10 +15,10 @@ const data = (courses: Course[], records: CourseRecord[]): AppData => ({
   categories: [category(1, "教養", 4), category(2, "専門", 6)],
   goals: [],
   grades: [
-    { id: 1, name: "秀", point: 4, passing: true },
-    { id: 2, name: "可", point: 1, passing: true },
-    { id: 3, name: "不可", point: 0, passing: false },
-    { id: 4, name: "認定", point: null, passing: true },
+    { id: 1, name: "秀", point: 4, passing: true, min_score: null },
+    { id: 2, name: "可", point: 1, passing: true, min_score: null },
+    { id: 3, name: "不可", point: 0, passing: false, min_score: null },
+    { id: 4, name: "認定", point: null, passing: true, min_score: null },
   ],
   courses, records,
 });

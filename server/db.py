@@ -74,8 +74,20 @@ CREATE TABLE goal_rule_courses (
 PRAGMA user_version = 2;
 """
 
+# 点数からの評価の自動判定。最初から入っている評価だけを S〜D にする
+SCHEMA_V3 = """
+ALTER TABLE grades ADD COLUMN min_score INTEGER CHECK (min_score BETWEEN 0 AND 100);
+ALTER TABLE records ADD COLUMN score INTEGER CHECK (score BETWEEN 0 AND 100);
+UPDATE OR IGNORE grades SET name = 'S', min_score = 91 WHERE name IN ('秀', 'S');
+UPDATE OR IGNORE grades SET name = 'A', min_score = 81 WHERE name IN ('優', 'A');
+UPDATE OR IGNORE grades SET name = 'B', min_score = 71 WHERE name IN ('良', 'B');
+UPDATE OR IGNORE grades SET name = 'C', min_score = 60 WHERE name IN ('可', 'C');
+UPDATE OR IGNORE grades SET name = 'D', min_score = 0 WHERE name IN ('不可', 'D');
+PRAGMA user_version = 3;
+"""
+
 # 将来の変更はここに追加する（番号 = 適用後の user_version）
-MIGRATIONS = {1: SCHEMA_V1, 2: SCHEMA_V2}
+MIGRATIONS = {1: SCHEMA_V1, 2: SCHEMA_V2, 3: SCHEMA_V3}
 
 
 class Invalid(Exception):
@@ -228,6 +240,7 @@ def save_grade(con, row_id, data):
     return _write(con, "grades", row_id, {
         "name": text(data, "name", "評価名", 20, required=True),
         "point": number(data, "point", "GPAの点数", 100, optional=True),
+        "min_score": integer(data, "min_score", "点数の下限", 0, 100),
         "passing": int(passing)})
 
 
@@ -266,8 +279,9 @@ def save_record(con, course_id, data):
         raise Invalid("履修状況を選んでください")
     year = integer(data, "year", "年度", 1950, 2200)
     term = text(data, "term", "学期", 20)
-    grade_id, earned = None, 0
+    grade_id, earned, score = None, 0, None
     if status in ("passed", "failed"):
+        score = integer(data, "score", "点数", 0, 100)
         grade_id = data.get("grade_id")
         if grade_id is not None:
             if not exists(con, "grades", grade_id):
@@ -279,8 +293,8 @@ def save_record(con, course_id, data):
         if grade_id is None or year is None or not term:
             raise Invalid("取得済みの場合は、成績評価・取得年度・取得学期を入力してください")
         earned = number(data, "earned_credits", "取得単位数", 99)
-    con.execute("INSERT OR REPLACE INTO records VALUES (?, ?, ?, ?, ?, ?)",
-                (course_id, status, grade_id, year, term, earned))
+    con.execute("INSERT OR REPLACE INTO records VALUES (?, ?, ?, ?, ?, ?, ?)",
+                (course_id, status, grade_id, year, term, earned, score))
     return course_id
 
 
