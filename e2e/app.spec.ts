@@ -8,6 +8,10 @@ test("設定から卒業要件の判定まで一通り使える", async ({ page,
   page.on("console", (m) => m.type() === "error" && errors.push(m.text()));
   page.on("dialog", (d) => d.accept());
   const nav = (name: string) => page.getByRole("navigation").getByRole("link", { name }).click();
+  // 選択欄を囲む label の文字には選択肢も含まれるため、先頭の文字で探す
+  const choose = (label: string, option: string) =>
+    page.getByRole("dialog").locator("label").filter({ hasText: new RegExp("^" + label) })
+      .locator("select").selectOption({ label: option });
   const save = async () => {
     await page.getByRole("button", { name: "保存" }).click();
     await expect(page.getByRole("dialog")).toHaveCount(0);
@@ -30,7 +34,7 @@ test("設定から卒業要件の判定まで一通り使える", async ({ page,
   for (const [name, kind] of [["線形代数", "必修"], ["解析学", "必修"], ["哲学", "選択"]]) {
     await page.getByRole("button", { name: "科目を追加" }).click();
     await page.getByLabel("科目名").fill(name);
-    await page.getByLabel("区分", { exact: true }).selectOption({ label: kind });
+    await choose("区分", kind);
     await save();
   }
   await page.getByLabel("区分で絞り込み").selectOption({ label: "必修" });
@@ -42,14 +46,14 @@ test("設定から卒業要件の判定まで一通り使える", async ({ page,
   // ③ 成績の登録
   await nav("単位登録");
   await page.getByRole("button", { name: "線形代数の履修状況を登録" }).click();
-  await page.getByLabel("状態", { exact: true }).selectOption({ label: "取得済み" });
-  await page.getByLabel("成績評価", { exact: true }).selectOption({ label: "優" });
+  await choose("状態", "取得済み");
+  await choose("成績評価", "優");
   await page.getByLabel("取得年度").fill("2026");
   await page.getByLabel("取得学期").fill("前期");
   await page.screenshot({ path: "screenshots/record-dialog.png" });
   await save();
   await page.getByRole("button", { name: "哲学の履修状況を登録" }).click();
-  await page.getByLabel("状態", { exact: true }).selectOption({ label: "履修中" });
+  await choose("状態", "履修中");
   await save();
   await page.screenshot({ path: "screenshots/records.png", fullPage: true });
 
